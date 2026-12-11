@@ -1,0 +1,35 @@
+<section id="cart-view" class="view" aria-labelledby="cart-title">
+            <div class="page-title-row">
+                <div>
+                    <p class="eyebrow">YOUR SELECTION</p>
+                    <h1 id="cart-title">Shopping cart</h1>
+                    <p class="muted">Review items, update their quantities, or remove them.</p>
+                </div>
+                <button type="button" class="button button-outline" id="refresh-cart" (click)="refresh.emit()">Refresh cart</button>
+            </div>
+            <div id="cart-guest-hint" class="notice" [hidden]="!!user()">Sign in from the Account tab if your cart needs an authenticated session.</div>
+            <div id="cart-message" class="message-panel" [class.message-error]="error()" [hidden]="!message()">{{ message() }}</div>
+            <div id="cart-items" class="cart-items">
+                @for (item of items(); track $index; let index = $index) {
+                    <article class="cart-item">
+                        <div class="cart-thumb" aria-hidden="true">◈</div>
+                        <div class="cart-item-info">
+                            <button type="button" class="cart-item-name" (click)="details.emit(item.uuid)">{{ item.name }}</button>
+                            <p class="muted">Seller: {{ item.seller.username }}</p>
+                            <p class="cart-item-price">{{ formatPrice(item.price) }} each</p>
+                            <p class="cart-line-total">{{ item.quantity }} × {{ formatPrice(item.price) }} = {{ formatPrice(item.price * item.quantity) }}</p>
+                        </div>
+                        <form class="cart-quantity-form" (submit)="$event.preventDefault(); updateQuantity(index, quantity.valueAsNumber)">
+                            <label>Set quantity<input #quantity class="quantity-input" type="number" min="1" max="1000" step="1" required [value]="item.quantity" [disabled]="busy()" [attr.aria-label]="'Quantity for ' + item.name"></label>
+                            <button type="submit" class="button button-outline button-small" [disabled]="busy()">Update</button>
+                        </form>
+                        <button type="button" class="button button-quiet remove-item" [disabled]="busy()" [attr.aria-label]="'Remove ' + item.name + ' from cart'" (click)="remove.emit(index)">Remove</button>
+                    </article>
+                }
+            </div>
+            <div id="cart-footer" class="cart-footer" [hidden]="!items().length">
+                <span class="muted" id="cart-summary">{{ summary() }}</span>
+                <button type="button" class="button button-danger-outline" id="clear-cart" [disabled]="busy()" (click)="clear.emit()">Clear cart</button>
+            </div>
+            <p class="muted small-note">Subtotal uses the product prices and quantities returned by the API. The API does not specify a currency or provide a checkout route.</p>
+        </section>

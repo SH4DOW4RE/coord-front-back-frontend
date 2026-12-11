@@ -1,0 +1,10 @@
+import type { components } from './schema.generated';
+export type Product = components['schemas']['ProductModel'];
+export type CartItem = components['schemas']['PoductModel_Quantified'];
+export type Cart = components['schemas']['CartModel'];
+export type User = components['schemas']['UserModel_Read'];
+export type Login = components['schemas']['UserModel_Login'];
+export type UserPatch = components['schemas']['UserModel_Partial'];
+export type CartAddition = components['schemas']['CartAddition'];
+export type CartQuantityUpdate = components['schemas']['CartQuantityUpdate'];
+export type Health = components['schemas']['Health'];

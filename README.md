@@ -1,347 +1,140 @@
-# MyMarketplace — Selenium + pytest E2E tests
+# MyMarketplace — Angular frontend
 
-Browser-level tests for the **plain HTML/CSS/JS MyMarketplace frontend v2**, written from `main(5).tsp` (the authoritative TypeSpec file, copied in `schema/main.tsp`), not assumptions made from the OpenAPI emitter.
+A small clothing marketplace frontend for the front/back coordination assignment. It preserves the original shop, cart, account, visual design and API contract, but uses Angular standalone components, TypeScript, signals, and Angular HttpClient instead of manually manipulating the DOM.
 
-The suite **drives the real browser UI**; it doesn't call API methods directly. The browser's `fetch` is *observed*, not mocked, so requests still travel to your running API/Prism. Chrome DevTools installs a lightweight request recorder **before frontend JS loads** to assert methods, URL parameters, and cart JSON bodies even when Prism returns example data unrelated to the request.
+## Technology
 
-## 1. Prerequisites
+- Angular 22.3.3; Angular CLI/build 22.3.1 (stable releases checked on 11 December 2026).
+- TypeScript 6.0.3 (Angular 22 supports TypeScript >=6.0 <6.1).
+- Node.js 24 LTS (24.15.0 or newer in the 24.x line); Angular also supports Node 22.22.3+ and 26.x.
+- Vitest 5.1.2, Angular TestBed and jsdom for unit/component integration testing.
+- Playwright 1.65.2 for end-to-end testing; Chromium; Prism 5 for an OpenAPI mock.
 
-- Python 3.10+.
-- Google Chrome or Chromium installed.
-- The API mock or real backend running and reachable by your browser.
+See the [Angular version compatibility table](https://angular.dev/reference/versions), [Angular testing guide](https://angular.dev/guide/testing), and [Playwright docs](https://playwright.dev/docs/intro).
 
-Install dependencies:
+## Getting started
 
-```bash
-python -m venv .venv
-# Linux/macOS: source .venv/bin/activate
-# Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+```sh
+nvm install 24       # if you use nvm
+nvm use 24
+npm install
+npm start
 ```
 
-Selenium 4 includes **Selenium Manager**, which normally finds/downloads the matching ChromeDriver automatically. In an offline environment, provide a compatible ChromeDriver yourself.
+Open <http://localhost:4200>. The API defaults to `http://localhost:9999`, as specified by the development server in `schema/openapi.yaml`. You can change the API base URL from the form in the page footer. The browser stores that URL in localStorage, and stores the non-secret profile in sessionStorage, scoped to the API URL. Passwords are never stored. Authentication itself remains the backend's responsibility.
 
-## 2. Use with Prism (default)
+The API must permit credentialed cross-origin requests from the Angular origin if they are on different origins (including `Access-Control-Allow-Credentials: true`, an explicit allowed origin rather than `*`, supported methods and headers, and cookie settings suitable for the deployment). Use HTTPS for deployed credentials. Do not mix an HTTPS frontend with an HTTP backend.
 
-Run your current OpenAPI mock in another terminal (regenerate OpenAPI from `main(5).tsp` if needed):
+To explore the UI without a backend, open another terminal:
 
-```bash
-prism mock openapi.yaml
+```sh
+npm run mock:api
 ```
 
-Point the test suite at the actual mock URL/port (TypeSpec development default: 9999):
+Set the footer API URL to `http://127.0.0.1:4010`. Prism simulates the OpenAPI responses; it is **stateless**, so login, account changes and cart changes do not persist like a real service. The stateful Playwright mock is only used during E2E tests.
 
-```bash
-pytest -v --backend=prism --api-url=http://localhost:9999
+## Architecture
+
+```text
+src/
+  main.ts                          Angular bootstrap / HttpClient provider
+  styles.css                       original responsive styling
+  app/
+    app.component.{ts,html}         navigation, session and asynchronous orchestration
+    api/
+      marketplace-api.service.ts    typed HttpClient adapter and HTTP error handling
+      schema.generated.ts           generated types, operations and constraints
+      models.ts                     convenient model type aliases
+    shop/                           catalog, product card and detail components
+    cart/                           cart rendering, quantities and index-based intents
+    account/                        authentication and account forms
+    shared/                         pure formatting, validation and test fixtures
+    **/*.unit.spec.ts               isolated service / helper tests
+    **/*.integration.spec.ts        browserless Angular component tests
+schema/openapi.yaml                original OpenAPI 3.1 contract (unchanged)
+scripts/                           deterministic OpenAPI type/metadata generator
+e2e/                               Playwright tests and stateful API mock
+playwright.config.ts               Chromium configuration, web servers, reports
+.github/workflows/ci.yaml           build, unit, integration and E2E jobs
 ```
 
-**Prism behavior:** Mock responses may have example UUIDs, quantities, users, or product names that do not match the request. A successful `POST /cart` may not change the subsequent `GET /cart`. In Prism mode, the tests verify the frontend's outgoing request **and UI feedback**, but do **not** assert that an added product persists in the cart or that an updated username is reflected back. They can **skip** tests that need catalog items or a cart row if Prism replies with a documented empty `404`.
+The presentational components accept typed inputs and emit typed outputs. Angular templates handle DOM rendering, event binding and the `@if`/`@for` control flow. The root coordinates async operations through an injectable API service; signals keep component state in sync. Request counters prevent stale search, cart and detail responses from overwriting newer results. There is intentionally no Angular Router because the original navigation switches views on one page, and there are no separate URL routes to preserve.
 
-When the mock responds with data, the suite also checks actual DOM rendering, sorting, and subtotal math.
+## API contract
 
-**Important:** Because your frontend and API are on different ports, configure the mock/backend to permit browser CORS requests (including `OPTIONS`, `Content-Type: application/json`, and credentials if cookies are used). A reachable API may still fail in Chrome if CORS headers are missing. For cookie authentication across origins, also check your cookie's SameSite/Secure attributes. The test suite does not suppress browser CORS restrictions.
+`schema/openapi.yaml` remains the source of truth. A small project-specific generator reads that exact YAML and creates `src/app/api/schema.generated.ts`. It supports the schema constructs actually used here (references, objects, arrays, enums, primitive types and `allOf`) and generates operation method/path/status metadata and common validation constraints. This is not a general-purpose OpenAPI compiler or a runtime schema validator. The API adapter uses the generated operations and schema types, and URL-encodes search and path parameters. The original `PoductModel_Quantified` schema spelling is retained.
 
-## 3. Use against a real backend
-
-Use a dedicated test account, **not** your regular or production account. Pass credentials via environment variables to avoid exposing them in shell history:
-
-```bash
-export E2E_USERNAME="test_user"
-export E2E_PASSWORD="abcdAB123!@"  # must match TypeSpec Password scalar
-pytest -v --backend=real --api-url=http://localhost:9999
+```sh
+npm run api:generate    # regenerate after an agreed contract change
+npm run api:check       # fail if generated source is out of sync
 ```
 
-The default real-backend run performs non-destructive checks (catalog, login/logout, HTML5 validation, session restoration). Mutating tests are *opt-in*:
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/health` | Health status |
+| GET | `/products` | Product list |
+| GET | `/products/search?q=...` | Search by name |
+| GET | `/products/{id}` | Product detail |
+| POST | `/user/register` | Register |
+| POST | `/user/login` | Login |
+| GET | `/user/logout` | Logout |
+| PATCH | `/user` | Update username/password; UUID required |
+| DELETE | `/user` | Delete account (204) |
+| GET | `/cart` | Cart and owner |
+| POST | `/cart` | Add `{product: UUID, quantity}` |
+| PATCH | `/cart?index=...` | Update `{quantity}` |
+| DELETE | `/cart?index=...` | Remove indexed item |
+| DELETE | `/cart/clear` | Clear cart |
 
-```bash
-# These modify the test account's cart:
-pytest -v -m cart --backend=real --allow-mutations
+Quantities must be integers between 1 and 1000; account fields follow the original contract patterns. Empty 200/204 responses, API errors, offline states and documented 404 empty-list/cart responses are handled separately. There is no checkout, currency, or image download endpoint in the contract, so none was invented.
 
-# These register users or change username/password:
-pytest -v -m auth --backend=real --allow-account-changes
+## Testing
 
-# DANGEROUS: permanently deletes the account supplied in E2E_USERNAME.
-# Run this separately, at the very end, using a disposable account.
-pytest -v -m deletion --backend=real --allow-account-deletion
+| Test level | Tool | Browser? | What is tested |
+| --- | --- | --- | --- |
+| Unit | Vitest + Angular HttpTestingController | No | Pure helpers, HTTP verbs/paths/bodies, credential mode, validation, response and error handling |
+| Component integration | Angular TestBed + Vitest + jsdom | **No** | Render actual Angular templates with explicit test data; check DOM, empty/error states, text, totals and emitted component events |
+| End-to-end | Playwright | Yes (Chromium) | Full Angular app in a browser: navigation, search, product dialogs, authentication, sessions, cart and API failures |
+| API smoke E2E | Playwright + Prism | Yes (Chromium) | Real HTTP exchange with the unmodified OpenAPI mock |
+
+### Unit and integration (no browser installation or server needed)
+
+```sh
+npm run test:unit
+npm run test:integration
+npm test                    # both suites in one command
 ```
 
-The username and password edit tests attempt to restore their previous values in real mode. **Do not run account editing/deletion tests against anything but a disposable test account.** The registration test creates a unique valid user; cleaning it up is up to the test environment (the API has no admin cleanup mechanism).
+The integration tests render component fixtures using `TestBed.createComponent`, provide inputs through `fixture.componentRef.setInput`, call `fixture.detectChanges()` and assert on `fixture.nativeElement`. They exercise real component templates (including nested product cards) and output events. Neither Selenium nor Playwright is involved in this layer. jsdom is a DOM emulator running in Node.js; it does not measure CSS layout or browser rendering pixels. Those behaviors belong to browser tests.
 
-## 4. Frontend hosting and CLI switches
+### Browser E2E
 
-The test archive includes the **exact frontend v2** these selectors target in `frontend/`. pytest starts an ephemeral local static server automatically, so you don't need to launch `python -m http.server` yourself. If your frontend is already served elsewhere, use:
-
-```bash
-pytest -v --frontend-url=http://localhost:5500 --api-url=http://localhost:9999
+```sh
+npx playwright install chromium
+# Linux CI / fresh Linux machine if system browser libraries are missing:
+# npx playwright install --with-deps chromium
+npm run test:e2e
+npm run test:e2e -- --project=stateful
+npm run test:e2e:prism
+npx playwright show-report
 ```
 
-Other useful switches:
+Playwright launches the Angular server on 127.0.0.1:4200 and the Prism server on 127.0.0.1:4010 automatically. Make sure both ports are free (local runs can reuse a compatible existing server). The `stateful` project uses a per-test, typed Playwright route mock, with real browser UI interactions and recorded HTTP request bodies. It is intentionally separate from Prism, which cannot verify mutation persistence. The `prism` project tests health, products, and product detail against the actual OpenAPI mock. It does not claim to verify a live backend. The test mock extends the contract with 401 errors to exercise the original frontend's unauthorized behavior; the production contract itself is unchanged.
 
-| Flag | Purpose |
-|---|---|
-| `--headed` | Show Chrome window (headless by default) |
-| `--timeout=20` | Timeout in seconds for asynchronous DOM/request waits |
-| `--backend=prism` / `--backend=real` | Stateless mock checks or persistence checks |
-| `--username` / `--password` | Override credentials used for login tests |
-| `-m smoke` | Run only basic UI and API-connection checks |
-| `-m products` | Run catalog, details, search, refresh, sorting |
-| `-m cart` | Run cart-related browser flows |
-| `-m auth` | Run auth, profile, and account flows |
-| `-k add_to_cart` | Filter to tests whose names match |
+### Build and CI
 
-Environment variables `FRONTEND_URL`, `API_URL`, `E2E_BACKEND`, `E2E_USERNAME` and `E2E_PASSWORD` are accepted as defaults.
-
-## 5. Tests covered
-
-- Basic navigation, website title, API health call, responsive frontend entry point.
-- Product list, details modal, search query encoding, clear search, product refresh, price sorting.
-- Client-side username/password syntax validation from TypeSpec.
-- Registration, login, session restoration on browser refresh, logout.
-- `POST /cart`: one product from a card; chosen quantity from product dialog; invalid quantities blocked.
-- `GET /cart`: displays item quantities, unit badge, subtotal calculations.
-- `PATCH /cart?index=0`: sends `{ "quantity": integer }` and handles response.
-- `DELETE /cart?index=0`: remove and cancel-confirmation behaviors.
-- `DELETE /cart/clear`: clear with confirmation.
-- `PATCH /user`: requires `uuid`, optionally `username` or `password`.
-- `DELETE /user`: requires confirmation; disabled on real servers unless explicitly enabled.
-
-## 6. Reports and troubleshooting
-
-Run:
-
-```bash
-pytest -vv -ra
+```sh
+npm run api:check
+npm run typecheck
+npm run build
 ```
 
-On a failed browser test, the fixture saves `artifacts/<test>.png` and `artifacts/<test>.html` for debugging. The HTML may contain test account data; do not commit these files.
+The production output is `dist/marketplace/browser/`. CI runs strict Angular template and TypeScript compilation, verifies generated OpenAPI metadata, builds the application, runs unit and integration suites independently, then runs the browser tests and uploads the Playwright HTML/JUnit reports and failure screenshots/traces. Python, Selenium and the legacy vanilla JS tests are removed. Strict compilation replaces the old Python/JS lint gate.
 
-If ChromeDriver cannot start, check Chrome/Chromium and Selenium Manager. If you see *Could not reach the API*, verify the API URL, its availability, and CORS. If tests skip due to `404`/empty cart in Prism, supply meaningful Prism examples or run the strict backend suite against an actual stateful API.
+## Migration validation and limitations
 
-The suite intentionally **does not** treat Prism's statelessness as an application bug, but it **does** fail when the expected browser request is absent or has the wrong payload.
+The source was refactored using the supplied ZIP (GitHub repository metadata was also accessible). The original API contract and CSS were retained; CSS only has additional Angular host layout rules. The original test scenarios were redistributed by responsibility instead of porting Selenium into the integration suite.
 
-## Verification note
+The authoring environment had Node 22.16.0 (below Angular 22's supported minimum), TypeScript 5.8.3, and no access to the npm registry (DNS `EAI_AGAIN`). Therefore it was not possible to install the Angular dependencies, generate a real npm lockfile, compile Angular templates, launch the app, or run Vitest/Playwright here. The generated source and offline pure-helper checks were verified separately; see `VALIDATION.md`. Do not interpret that as a passing Angular build or passing test suites.
 
-The suite was syntax-checked and all 31 pytest cases were collected successfully with temporary Selenium import stubs in the build environment. Live Selenium execution was **not** possible there (Selenium/ChromeDriver were unavailable); a separate browser smoke run was also blocked by environment policy. Run the suite locally/CI for actual E2E results.
-
-
-## 7. First test seems stuck on Windows
-
-The first printed test name does **not** mean the test body has started:
-pytest runs fixtures first. On the first test the suite starts a local server,
-creates Chrome WebDriver (possibly downloading ChromeDriver), and loads the page.
-
-Run the first test with setup tracing on PowerShell:
-
-```powershell
-$env:SE_TIMEOUT = "20"
-python -m pytest -vv -s --setup-show -x --trace-e2e --headed --backend=prism --api-url=http://localhost:9999 -k invalid_auth_input
-```
-
-The new `--trace-e2e` flag reports whether the process stopped while starting
-Chrome, opening the frontend, or waiting for API requests. The suite now
-defaults Selenium Manager's network timeout to 30 seconds (unless `SE_TIMEOUT`
-is already configured), instead of its usual 300 seconds per request. If driver
-downloads are restricted, supply a matching driver directly:
-
-```powershell
-python -m pytest -vv -s --trace-e2e --chromedriver-path="C:\tools\chromedriver.exe"
-```
-
-Optionally set `--chrome-binary="C:\Program Files\Google\Chrome\Application\chrome.exe"`
-when Chrome is installed in a nonstandard location.
-
-**Prism listens on port 4010 by default** unless you pass `-p 9999`. A
-`servers:` entry in the OpenAPI document does not set Prism's listening port.
-Run one of these pairs:
-
-```powershell
-prism mock openapi.yaml -p 9999
-python -m pytest --api-url=http://localhost:9999
-```
-
-or
-
-```powershell
-prism mock openapi.yaml
-python -m pytest --api-url=http://localhost:4010
-```
-
-You can check the API independently with:
-
-```powershell
-Invoke-RestMethod http://localhost:9999/health
-```
-
-If the stall persists, press Ctrl+C and send the last `[E2E setup]` message
-and any traceback. `--timeout` limits UI waits, not driver installation.
-
-## 8. Fix for hidden login form after the frontend appears to load
-
-In the previous release, the startup fixture checked `#cart-message` with
-Selenium's `.text`. Because the Cart view starts hidden, `.text` was empty even
-while the DOM text content was `Loading cart...`. It let auth tests run before
-Prism had returned a mocked `CartModel.owner`, which could then show the signed-in
-panel and hide `#auth-username` unexpectedly.
-
-This release waits for the actual hidden element's **`textContent`** to change
-and verifies the signed-out account form is visible before filling it. No
-frontend code changes are necessary.
-
-Replace at least `conftest.py` and `pages.py` from this archive (or extract the
-whole archive). Re-run the first test:
-
-```powershell
-python -m pytest -v -s -x --trace-e2e --headed --backend=prism --api-url=http://localhost:4010 -k invalid_auth_input
-```
-
-You can append your existing `--chrome-binary` and `--chromedriver-path` flags.
-When the initial cart is settled, you should see
-`[E2E setup] Initial cart UI is settled (including Prism's mocked owner)`.
-
-If an auth field remains hidden, the suite now reports whether it could reset
-the mock session before attempting to fill the input.
-
-
-## 9. One Chrome window for the entire test run
-
-ChromeDriver now uses a **session-scoped** pytest fixture: one Chrome window is
-launched at the start of the run and closed at the end. The `page` fixture is
-still function-scoped, so each test starts with a freshly reloaded document.
-
-Before each test, the suite clears cookies (including the API origin),
-`sessionStorage`, and `localStorage`, sets the configured API URL again, clears
-the browser cache, and reloads. This prevents the previous test's login/session
-or UI preferences from affecting the next one. A reload *alone* would not clear
-those browser storage areas or cookies. Application state on a **real backend**
-(e.g., an account or cart stored in its database) is **not** erased; avoid
-mutating real backends without dedicated test accounts/cleanup.
-
-As a bonus, the bundled development HTTP server now ignores only expected
-connection-reset/broken-pipe errors caused by navigation or browser shutdown.
-Unrelated server errors still print as usual.
-
-Run with the same CLI flags as before, e.g.:
-
-```powershell
-python -m pytest -vv -s --headed --backend=prism --api-url=http://localhost:4010 `
-  --chrome-binary="D:\Tools\chrome-win64\chrome.exe" `
-  --chromedriver-path="D:\Tools\chromedriver-win64\chromedriver.exe"
-```
-
-
-## 10. New: frontend unit tests (no browser, API, or npm dependencies)
-
-The frontend is plain JavaScript, so its API client can be tested in isolation.
-`tests_js/unit/api.test.cjs` executes **the actual `frontend/api.js`** in a
-Node VM with an isolated `fetch` stub. It checks HTTP methods, endpoints,
-request JSON, encoded product searches, cookie credentials, accepted/rejected
-cart quantities, successful empty 200/204 responses, and error handling.
-`tests_js/unit/contract.test.cjs` compares the HTML username and password
-patterns with the TypeSpec scalar definitions in `schema/main.tsp`.
-
-Requires Node.js **20 or newer** (the app already has a Node dependency if you
-run Prism with npm). No external JS packages or browser are needed, and
-`npm install` is **not required**.
-
-```powershell
-node --version
-npm test
-# or: npm run test:unit
-```
-
-The 25 JavaScript unit tests execute separately from pytest. That is
-intentional: Python's pytest cannot directly execute JavaScript as Python.
-This keeps `frontend/api.js` framework-free and avoids rewriting its logic
-in Python merely to test it.
-
-## 11. New: deterministic frontend integration tests with pytest + Selenium
-
-`tests/integration/test_frontend_api_integration.py` contains **17 integration
-tests** for the real HTML UI, the real `frontend/script.js`, and the real
-`frontend/api.js`. They replace **only** the network's fetch implementation
-with the test-local `tests/integration/mock_api.js`. The fake API returns
-three fixed products and maintains an in-memory account and cart for the
-duration of each test.
-
-That means **no Prism server is needed** for these integration tests, and no
-real backend receives writes or deletions. Unlike Prism's stateless examples,
-cart mutations are deterministic and the test can assert updated subtotals.
-
-```powershell
-python -m pytest -v -m integration --headed `
-    --chrome-binary="D:\Tools\chrome-win64\chrome.exe" `
-    --chromedriver-path="D:\Tools\chromedriver-win64\chromedriver.exe"
-```
-
-Use the paths matching your downloaded Chrome for Testing executables. The
-single browser and local static frontend server from the existing E2E suite
-are reused; Chrome is not started for every test. Each integration test
-loads fresh application state, and the fake fetch preload is removed at the
-end so it cannot affect ordinary E2E tests.
-
-These tests check:
-
-- catalog rendering, sorting, searching, no-results message, and product details;
-- login, logout, registration, invalid credentials, and profile updates;
-- add-to-cart from cards and detail dialog, quantities, badge, and subtotal;
-- quantity editing, remove cancel/confirm, clear cart, and unauthorized action;
-- HTTP failure surfaced as a meaningful error message.
-
-Run **all Python tests** (E2E + integration):
-
-```powershell
-python -m pytest -v --headed --backend=prism --api-url=http://localhost:4010 `
-    --chrome-binary="D:\Tools\chrome-win64\chrome.exe" `
-    --chromedriver-path="D:\Tools\chromedriver-win64\chromedriver.exe"
-```
-
-The original E2E tests still need Prism or a real backend, as before.
-To run **only the original E2E tests**, exclude integration:
-
-```powershell
-python -m pytest -v -m "not integration" --backend=prism --api-url=http://localhost:4010
-```
-
-Notes: Browser integration mocks **do not test actual CORS, cookies on the
-network, Prism behavior, or database persistence**; that is exactly what
-E2E tests remain for. Unit and integration tests are complementary, not
-replacements. Some E2E tests can still skip with Prism; the new deterministic
-integration tests should not depend on Prism example quality.
-
-**Verification:** The JavaScript unit suite was executed successfully in
-Node and the fake API was exercised against the real frontend in Chromium in
-a browser smoke check. The Python Selenium integration tests were
-syntax-checked but could not be run with Selenium in the packaging
-environment; run them on your Windows machine using the commands above.
-
-
-## 12. Run everything with one Python command
-
-The new **`run_tests.py`** is a wrapper for all three test layers. Edit the
-**CONFIGURATION** block at the top, including `API_URL`, `CHROME_BINARY`,
-`CHROMEDRIVER_PATH`, and the test-layer toggles. Then run:
-
-```powershell
-python run_tests.py
-```
-
-It runs **Node's JavaScript unit tests first**, then runs **integration before
-E2E in one pytest process**. The browser is created just once for both browser
-test layers because the existing `driver` fixture has `scope="session"`. It
-cleans up the browser between browser test cases and closes Chrome at the end.
-
-`RUN_UNIT_TESTS`, `RUN_INTEGRATION_TESTS`, and `RUN_E2E_TESTS` let you disable
-any layer. Set `SHOW_BROWSER = False` for headless mode. Set
-`STOP_AFTER_FAILED_STAGE = True` to skip browser tests if the unit tests fail.
-Without that flag, a failure in one stage won't prevent later stages from running.
-
-The wrapper prints a final summary, returns a nonzero exit code on failure, and
-(optional) saves a pytest JUnit XML report at `reports/browser-results.xml`.
-It launches pytest through **your active Python environment**, so activate
-`.venv` before running it. It calls Node directly (`node --test`), requiring
-Node 20+, but does not require `npm install`. Prism still must be started
-separately for E2E tests; integration tests have their own fake API.
-
-For a **real backend**, mutation/account-change/deletion flags default to False.
-Enable them only with dedicated disposable test data; the wrapper never creates
-accounts or starts Prism for you.
+After the first successful `npm install` on a compatible machine, commit the generated `package-lock.json`; subsequent CI runs use `npm ci` when that file exists. No fabricated lockfile is provided. Run the above build and all three test layers before submission.

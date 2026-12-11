@@ -1,10 +1,8 @@
-__pycache__/
-.pytest_cache/
-artifacts/
-.venv/
-*.pyc
-
 node_modules/
-.nyc_output/
+.angular/
+dist/
+out-tsc/
 coverage/
 reports/
+playwright-report/
+test-results/

@@ -1,0 +1,46 @@
+<section id="shop-view" class="view" aria-labelledby="shop-title">
+            <div class="hero">
+                <div>
+                    <p class="eyebrow">YOUR EVERYDAY WARDROBE</p>
+                    <h1 id="shop-title">Find your next favorite.</h1>
+                    <p class="hero-copy">Browse clothing, compare options, and discover what's available.</p>
+                </div>
+                <div class="hero-art" aria-hidden="true">
+                    <span class="hero-circle"></span>
+                    <svg viewBox="0 0 128 128" focusable="false"><path d="M39 20 22 29 8 56l24 13 9-16v54h46V53l9 16 24-13-14-27-17-9-13 13H52L39 20Z" fill="currentColor" opacity=".92"/><path d="m52 33 12 13 12-13" fill="none" stroke="#f0eee8" stroke-width="4" stroke-linejoin="round"/></svg>
+                </div>
+            </div>
+
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">THE COLLECTION</p>
+                    <h2>All products</h2>
+                    <p class="muted" id="products-summary">{{ summary() }}</p>
+                </div>
+                <button type="button" class="button button-outline" id="refresh-products" (click)="refresh.emit()">Refresh</button>
+            </div>
+
+            <form id="search-form" (submit)="$event.preventDefault(); search.emit(queryInput.value.trim())" class="toolbar" role="search">
+                <label class="search-field" for="product-search">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.7"/><path d="m16 16 5 5"/></svg>
+                    <input id="product-search" #queryInput [value]="query()" type="search" name="q" placeholder="Search products by name..." autocomplete="off">
+                </label>
+                <button class="button button-primary" type="submit">Search</button>
+                <button class="button button-quiet" type="button" id="clear-search" [hidden]="!query()" (click)="queryInput.value = ''; search.emit('')">Clear</button>
+                <label class="sort-field" for="sort-products">Sort
+                    <select id="sort-products" #sortSelect (change)="setSort(sortSelect.value)">
+                        <option value="default">Default</option>
+                        <option value="price-low">Price: low to high</option>
+                        <option value="price-high">Price: high to low</option>
+                        <option value="name">Name: A–Z</option>
+                    </select>
+                </label>
+            </form>
+
+            <div id="products-message" class="message-panel" [class.message-error]="error()" [hidden]="!message()">{{ message() }}</div>
+            <div id="product-grid" class="product-grid" aria-live="polite">
+                @for (item of sorted(); track $index; let i = $index) {
+                    <app-product-card [product]="item" [tone]="i % 4" [busy]="busy()" (details)="details.emit($event)" (add)="add.emit($event)" />
+                }
+            </div>
+        </section>

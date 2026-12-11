@@ -1,0 +1,17 @@
+<article class="product-card">
+            <button type="button" class="product-card-button" [attr.aria-label]="'View details for ' + product().name" (click)="details.emit(product().uuid)">
+                <span class="product-art" [attr.data-tone]="tone()" aria-hidden="true">
+                    <svg viewBox="0 0 128 128"><path d="M39 20 22 29 8 56l24 13 9-16v54h46V53l9 16 24-13-14-27-17-9-13 13H52L39 20Z" fill="currentColor"/><path d="m52 33 12 13 12-13" fill="none" stroke="white" stroke-width="4" stroke-linejoin="round"/></svg>
+                    <span class="placeholder-caption">No image preview</span>
+                </span>
+                <span class="product-copy">
+                    <span class="product-eyebrow">BY {{ product().seller.username }}</span>
+                    <span class="product-name">{{ product().name }}</span>
+                    <span class="product-meta">{{ stockLabel(product()) }} · {{ product().sizes.length }} sizes</span>
+                    <span class="product-bottom"><strong class="product-price">{{ formatPrice(product().price) }}</strong><span class="product-link">View details →</span></span>
+                </span>
+            </button>
+            <div class="product-card-actions">
+                <button type="button" class="button button-primary button-wide add-to-cart-button" [disabled]="busy()" [attr.aria-label]="'Add one ' + product().name + ' to cart'" (click)="add.emit(product())">Add to cart</button>
+            </div>
+        </article>
