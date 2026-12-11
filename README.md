@@ -79,35 +79,35 @@ npm run api:generate    # regenerate after an agreed contract change
 npm run api:check       # fail if generated source is out of sync
 ```
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET | `/health` | Health status |
-| GET | `/products` | Product list |
-| GET | `/products/search?q=...` | Search by name |
-| GET | `/products/{id}` | Product detail |
-| POST | `/user/register` | Register |
-| POST | `/user/login` | Login |
-| GET | `/user/logout` | Logout |
-| PATCH | `/user` | Update username/password; UUID required |
-| DELETE | `/user` | Delete account (204) |
-| GET | `/cart` | Cart and owner |
-| POST | `/cart` | Add `{product: UUID, quantity}` |
-| PATCH | `/cart?index=...` | Update `{quantity}` |
-| DELETE | `/cart?index=...` | Remove indexed item |
-| DELETE | `/cart/clear` | Clear cart |
+| Method | Path                     | Purpose                                 |
+| ------ | ------------------------ | --------------------------------------- |
+| GET    | `/health`                | Health status                           |
+| GET    | `/products`              | Product list                            |
+| GET    | `/products/search?q=...` | Search by name                          |
+| GET    | `/products/{id}`         | Product detail                          |
+| POST   | `/user/register`         | Register                                |
+| POST   | `/user/login`            | Login                                   |
+| GET    | `/user/logout`           | Logout                                  |
+| PATCH  | `/user`                  | Update username/password; UUID required |
+| DELETE | `/user`                  | Delete account (204)                    |
+| GET    | `/cart`                  | Cart and owner                          |
+| POST   | `/cart`                  | Add `{product: UUID, quantity}`         |
+| PATCH  | `/cart?index=...`        | Update `{quantity}`                     |
+| DELETE | `/cart?index=...`        | Remove indexed item                     |
+| DELETE | `/cart/clear`            | Clear cart                              |
 
 Quantities must be integers between 1 and 1000; account fields follow the original contract patterns. Empty 200/204 responses, API errors, offline states and documented 404 empty-list/cart responses are handled separately. There is no checkout, currency, or image download endpoint in the contract, so none was invented.
 
 ## Testing
 
-| Test level | Tool | Browser? | What is tested |
-| --- | --- | --- | --- |
-| Unit | Vitest + Angular HttpTestingController | No | Pure helpers, HTTP verbs/paths/bodies, credential mode, validation, response and error handling |
-| Component integration | Angular TestBed + Vitest + jsdom | **No** | Render actual Angular templates with explicit test data; check DOM, empty/error states, text, totals and emitted component events |
-| End-to-end | Playwright | Yes (Chromium) | Full Angular app in a browser: navigation, search, product dialogs, authentication, sessions, cart and API failures |
-| API smoke E2E | Playwright + Prism | Yes (Chromium) | Real HTTP exchange with the unmodified OpenAPI mock |
-| Security headers | Node test runner | No | CSP policies and deployment configuration consistency |
-| Browser security E2E | Playwright + local HTTP fixture | Yes (Chromium) | SOP, CORS, preflight, CSRF, cookie handling, CSP, Trusted Types and XSS rendering |
+| Test level            | Tool                                   | Browser?       | What is tested                                                                                                                    |
+| --------------------- | -------------------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Unit                  | Vitest + Angular HttpTestingController | No             | Pure helpers, HTTP verbs/paths/bodies, credential mode, validation, response and error handling                                   |
+| Component integration | Angular TestBed + Vitest + jsdom       | **No**         | Render actual Angular templates with explicit test data; check DOM, empty/error states, text, totals and emitted component events |
+| End-to-end            | Playwright                             | Yes (Chromium) | Full Angular app in a browser: navigation, search, product dialogs, authentication, sessions, cart and API failures               |
+| API smoke E2E         | Playwright + Prism                     | Yes (Chromium) | Real HTTP exchange with the unmodified OpenAPI mock                                                                               |
+| Security headers      | Node test runner                       | No             | CSP policies and deployment configuration consistency                                                                             |
+| Browser security E2E  | Playwright + local HTTP fixture        | Yes (Chromium) | SOP, CORS, preflight, CSRF, cookie handling, CSP, Trusted Types and XSS rendering                                                 |
 
 ### Unit and integration (no browser installation or server needed)
 

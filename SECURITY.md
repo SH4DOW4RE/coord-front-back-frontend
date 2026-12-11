@@ -4,15 +4,15 @@ The frontend is prepared for browser-enforced and server-enforced web security. 
 
 ## Responsibility matrix
 
-| Feature | Frontend / frontend hosting | API backend / deployment |
-| --- | --- | --- |
-| SOP | Browser enforcement; no cross-origin DOM access, JSONP, `document.domain` or `no-cors` workaround; exact API destination allowlist | Do not weaken browser isolation; authorize every request independently |
-| CORS | Angular Fetch HttpClient uses `mode: cors`; credentials only for account/cart requests | Explicit allowed origins; credentials, methods and headers; correct responses including errors |
-| XSS | Angular interpolation and AOT, no unsafe HTML rendering or sanitizer bypass; input validation; strict CSP and Trusted Types on served build | Validate inputs, return JSON with correct content type, authorize actions; do not rely on client validation |
-| CSRF | `X-CSRF-Protection: 1` for every state change, including login, registration and legacy GET logout; same-origin optional `X-XSRF-TOKEN` cookie-to-header integration | **Require and validate** the custom header and trusted request origin; validate session-bound XSRF token if issued; protect all state changes |
-| Cookies | Browser-managed session cookies via credentialed Fetch; no JS access to authentication cookies; no passwords or session secrets in Web Storage | Issue secure session cookies, rotate/revoke sessions, expire cookies on logout, authorize based on session |
-| Preflight | Browser generates OPTIONS when necessary; no manually sent OPTIONS, no manually forged Origin/Cookie headers | Answer OPTIONS before authentication; allow only trusted origins, exact methods and headers |
-| CSP | Production build compatible with strict HTTP CSP; secure static host and Nginx header example included | Serve frontend over HTTPS with headers on HTML responses; configure actual API and proxy; API may have separate security headers |
+| Feature   | Frontend / frontend hosting                                                                                                                                          | API backend / deployment                                                                                                                      |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| SOP       | Browser enforcement; no cross-origin DOM access, JSONP, `document.domain` or `no-cors` workaround; exact API destination allowlist                                   | Do not weaken browser isolation; authorize every request independently                                                                        |
+| CORS      | Angular Fetch HttpClient uses `mode: cors`; credentials only for account/cart requests                                                                               | Explicit allowed origins; credentials, methods and headers; correct responses including errors                                                |
+| XSS       | Angular interpolation and AOT, no unsafe HTML rendering or sanitizer bypass; input validation; strict CSP and Trusted Types on served build                          | Validate inputs, return JSON with correct content type, authorize actions; do not rely on client validation                                   |
+| CSRF      | `X-CSRF-Protection: 1` for every state change, including login, registration and legacy GET logout; same-origin optional `X-XSRF-TOKEN` cookie-to-header integration | **Require and validate** the custom header and trusted request origin; validate session-bound XSRF token if issued; protect all state changes |
+| Cookies   | Browser-managed session cookies via credentialed Fetch; no JS access to authentication cookies; no passwords or session secrets in Web Storage                       | Issue secure session cookies, rotate/revoke sessions, expire cookies on logout, authorize based on session                                    |
+| Preflight | Browser generates OPTIONS when necessary; no manually sent OPTIONS, no manually forged Origin/Cookie headers                                                         | Answer OPTIONS before authentication; allow only trusted origins, exact methods and headers                                                   |
+| CSP       | Production build compatible with strict HTTP CSP; secure static host and Nginx header example included                                                               | Serve frontend over HTTPS with headers on HTML responses; configure actual API and proxy; API may have separate security headers              |
 
 ## 1. Trusted API endpoints and HTTPS
 

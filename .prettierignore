@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+
+# Angular build artifacts
+.angular/
+dist/
+out-tsc/
+
+# Test artifacts
+coverage/
+reports/
+playwright-report/
+test-results/
+
+# Generated files
+src/app/api/schema.generated.ts
+package-lock.json
+
+# Shared API contract
+schema/openapi.yaml

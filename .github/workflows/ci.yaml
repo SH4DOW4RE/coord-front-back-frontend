@@ -13,56 +13,102 @@ jobs:
     name: OpenAPI, strict type checking and production build
     runs-on: ubuntu-latest
     timeout-minutes: 15
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
+
       - name: Install dependencies
         run: if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
+
       - run: npm run test:security:headers
+
       - run: npm run api:check
+
       - run: npm run typecheck
+
       - run: npm run build
+
       - uses: actions/upload-artifact@v4
         with:
           name: marketplace-build
           path: dist/marketplace/browser/
+
   unit:
     name: Unit tests (Vitest / Angular HTTP testing)
     runs-on: ubuntu-latest
     timeout-minutes: 15
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
+
       - run: if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
+
       - run: npm run test:unit
+
   integration:
     name: Component rendering integration tests (Vitest / jsdom)
     runs-on: ubuntu-latest
     timeout-minutes: 15
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
+
       - run: if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
+
       - run: npm run test:integration
+
+  quality:
+    name: Code quality (ESLint / Prettier)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint source code
+        run: npm run lint
+
+      - name: Check code formatting
+        run: npm run format:check
+
   e2e:
     name: Browser E2E (Playwright / Chromium / Prism / Security)
-    needs: [build, unit, integration]
+    needs: [quality, build, unit, integration]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
+
       - run: if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
+
       - run: npx playwright install --with-deps chromium
+
       - run: npm run test:e2e
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:

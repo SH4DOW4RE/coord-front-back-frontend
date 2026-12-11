@@ -1,43 +1,164 @@
 <a class="skip-link" href="#main-content">Skip to content</a>
 
-    <header class="site-header">
-        <div class="container header-inner">
-            <button class="brand" type="button" data-view="shop" (click)="navigate('shop')" aria-label="MyMarketplace home">
-                <span class="brand-mark" aria-hidden="true">M</span>
-                <span>MyMarketplace</span>
+<header class="site-header">
+    <div class="container header-inner">
+        <button
+            class="brand"
+            type="button"
+            data-view="shop"
+            (click)="navigate('shop')"
+            aria-label="MyMarketplace home"
+        >
+            <span class="brand-mark" aria-hidden="true">M</span>
+            <span>MyMarketplace</span>
+        </button>
+
+        <nav class="site-nav" aria-label="Main navigation">
+            <button
+                type="button"
+                class="nav-link"
+                [class.is-active]="view() === 'shop'"
+                data-view="shop"
+                (click)="navigate('shop')"
+                [attr.aria-current]="view() === 'shop' ? 'page' : null"
+            >
+                Shop
             </button>
+            <button
+                type="button"
+                class="nav-link"
+                data-view="cart"
+                [class.is-active]="view() === 'cart'"
+                [attr.aria-current]="view() === 'cart' ? 'page' : null"
+                (click)="navigate('cart')"
+            >
+                Cart
+                <span class="nav-count" id="cart-count" [hidden]="!cartCount()">{{
+                    cartCount()
+                }}</span>
+            </button>
+            <button
+                type="button"
+                class="nav-link"
+                data-view="account"
+                [class.is-active]="view() === 'account'"
+                [attr.aria-current]="view() === 'account' ? 'page' : null"
+                (click)="navigate('account')"
+            >
+                Account
+            </button>
+        </nav>
 
-            <nav class="site-nav" aria-label="Main navigation">
-                <button type="button" class="nav-link" [class.is-active]="view() === 'shop'" data-view="shop" (click)="navigate('shop')" [attr.aria-current]="view() === 'shop' ? 'page' : null">Shop</button>
-                <button type="button" class="nav-link" data-view="cart" [class.is-active]="view() === 'cart'" [attr.aria-current]="view() === 'cart' ? 'page' : null" (click)="navigate('cart')">Cart <span class="nav-count" id="cart-count" [hidden]="!cartCount()">{{ cartCount() }}</span></button>
-                <button type="button" class="nav-link" data-view="account" [class.is-active]="view() === 'account'" [attr.aria-current]="view() === 'account' ? 'page' : null" (click)="navigate('account')">Account</button>
-            </nav>
-
-            <div class="header-meta">
-                <span id="connection-badge" class="connection-badge" [class.is-online]="health() === 'API online'" [class.is-offline]="health() === 'API offline'" title="API connection status"><span class="status-dot"></span><span id="connection-text">{{ health() }}</span></span>
-                <span class="user-badge" id="user-badge">{{ user()?.username ?? 'Guest' }}</span>
-            </div>
+        <div class="header-meta">
+            <span
+                id="connection-badge"
+                class="connection-badge"
+                [class.is-online]="health() === 'API online'"
+                [class.is-offline]="health() === 'API offline'"
+                title="API connection status"
+                ><span class="status-dot"></span
+                ><span id="connection-text">{{ health() }}</span></span
+            >
+            <span class="user-badge" id="user-badge">{{ user()?.username ?? 'Guest' }}</span>
         </div>
-    </header>
+    </div>
+</header>
 
-    <main class="container main-content" id="main-content">
-    <app-shop [hidden]="view() !== 'shop'" [products]="products()" [query]="query()" [loading]="productsLoading()" [error]="productsError()" [busy]="cartBusy()" (refresh)="loadProducts()" (search)="search($event)" (details)="openProduct($event)" (add)="addProduct($event, 1)" />
-    <app-cart [hidden]="view() !== 'cart'" [items]="cartItems()" [user]="user()" [loading]="cartLoading()" [error]="cartError()" [busy]="cartBusy()" (refresh)="loadCart()" (details)="openProduct($event)" (update)="updateCart($event.index, $event.quantity)" (remove)="removeCart($event)" (clear)="clearCart()" />
-    <app-account [hidden]="view() !== 'account'" [user]="user()" [busy]="accountBusy()" (auth)="authenticate($event)" (logout)="logout()" (edit)="editUser($event)" (deleteAccount)="deleteUser()" />
+<main class="container main-content" id="main-content">
+    <app-shop
+        [hidden]="view() !== 'shop'"
+        [products]="products()"
+        [query]="query()"
+        [loading]="productsLoading()"
+        [error]="productsError()"
+        [busy]="cartBusy()"
+        (refresh)="loadProducts()"
+        (searchRequested)="search($event)"
+        (details)="openProduct($event)"
+        (add)="addProduct($event, 1)"
+    />
+    <app-cart
+        [hidden]="view() !== 'cart'"
+        [items]="cartItems()"
+        [user]="user()"
+        [loading]="cartLoading()"
+        [error]="cartError()"
+        [busy]="cartBusy()"
+        (refresh)="loadCart()"
+        (details)="openProduct($event)"
+        (update)="updateCart($event.index, $event.quantity)"
+        (remove)="removeCart($event)"
+        (clear)="clearCart()"
+    />
+    <app-account
+        [hidden]="view() !== 'account'"
+        [user]="user()"
+        [busy]="accountBusy()"
+        (auth)="authenticate($event)"
+        (logout)="logout()"
+        (edit)="editUser($event)"
+        (deleteAccount)="deleteUser()"
+    />
 </main>
 <footer class="site-footer">
-        <div class="container footer-inner">
-            <p>MyMarketplace <span class="footer-divider">·</span> Angular &amp; TypeScript</p>
-            <form id="api-url-form" (submit)="$event.preventDefault(); changeApi(apiInput.value)" class="api-url-form">
-                <label for="api-url">API server</label>
-                <input id="api-url" #apiInput [value]="apiUrl()" type="url" required spellcheck="false" aria-label="API base URL" placeholder="Approved API URL" title="Only approved API servers are allowed">
-                <button class="button button-outline button-small" type="submit">Apply</button>
-            </form>
-        </div>
-    </footer>
+    <div class="container footer-inner">
+        <p>MyMarketplace <span class="footer-divider">·</span> Angular &amp; TypeScript</p>
+        <form
+            id="api-url-form"
+            (submit)="$event.preventDefault(); changeApi(apiInput.value)"
+            class="api-url-form"
+        >
+            <label for="api-url">API server</label>
+            <input
+                id="api-url"
+                #apiInput
+                [value]="apiUrl()"
+                type="url"
+                required
+                spellcheck="false"
+                aria-label="API base URL"
+                placeholder="Approved API URL"
+                title="Only approved API servers are allowed"
+            />
+            <button class="button button-outline button-small" type="submit">Apply</button>
+        </form>
+    </div>
+</footer>
 
-    <dialog #dialog id="product-dialog" class="product-dialog" aria-labelledby="detail-title" (click)="onDialogClick($event, dialog)">
-    <div class="dialog-heading"><h2 id="detail-title">Product details</h2><button type="button" class="icon-button" id="close-dialog" aria-label="Close product details" (click)="dialog.close()">×</button></div>
-    <app-product-detail [product]="detail()" [error]="detailError()" [busy]="cartBusy()" (add)="addProduct($event.product, $event.quantity)" />
+<dialog
+    #dialog
+    id="product-dialog"
+    class="product-dialog"
+    aria-labelledby="detail-title"
+    (click)="onDialogClick($event, dialog)"
+>
+    <div class="dialog-heading">
+        <h2 id="detail-title">Product details</h2>
+        <button
+            type="button"
+            class="icon-button"
+            id="close-dialog"
+            aria-label="Close product details"
+            (click)="dialog.close()"
+        >
+            ×
+        </button>
+    </div>
+    <app-product-detail
+        [product]="detail()"
+        [error]="detailError()"
+        [busy]="cartBusy()"
+        (add)="addProduct($event.product, $event.quantity)"
+    />
 </dialog>
-<div id="toast" class="toast" role="status" aria-live="polite" [hidden]="!notice()" [class.toast-error]="noticeError()" [class.toast-success]="!noticeError()">{{ notice() }}</div>
+<div
+    id="toast"
+    class="toast"
+    role="status"
+    aria-live="polite"
+    [hidden]="!notice()"
+    [class.toast-error]="noticeError()"
+    [class.toast-success]="!noticeError()"
+>
+    {{ notice() }}
+</div>

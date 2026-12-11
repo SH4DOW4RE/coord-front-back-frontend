@@ -1,16 +1,83 @@
 <div id="product-detail-content">
-@if (error()) { <p class="error-text">{{ error() }}</p> }
-@else if (product(); as item) {
-  <div class="detail-layout">
-    <div class="detail-art"><span class="product-art" aria-hidden="true"><svg viewBox="0 0 128 128"><path d="M39 20 22 29 8 56l24 13 9-16v54h46V53l9 16 24-13-14-27-17-9-13 13H52L39 20Z" fill="currentColor"/><path d="m52 33 12 13 12-13" fill="none" stroke="white" stroke-width="4" stroke-linejoin="round"/></svg><span class="placeholder-caption">No image preview</span></span></div>
-    <div class="detail-info">
-      <p class="eyebrow">SOLD BY {{ item.seller.username }}</p><h3 class="detail-name">{{ item.name }}</h3><p class="detail-price">{{ formatPrice(item.price) }}</p><p class="muted">Price currency is not specified · {{ stockLabel(item) }}</p>
-      <div class="detail-group"><h4>Available sizes</h4><div class="chip-list">@for (size of item.sizes; track $index) { <span class="chip">{{ size }}</span> } @empty { <span class="muted">None listed</span> }</div></div>
-      <div class="detail-group"><h4>Available colors</h4><div class="chip-list">@for (color of item.colors; track $index) { <span class="chip">{{ color }}</span> } @empty { <span class="muted">None listed</span> }</div></div>
-      <form class="detail-add-form" (submit)="$event.preventDefault(); addQuantity(item, quantity.valueAsNumber)"><label>Quantity<input #quantity class="quantity-input" type="number" min="1" max="1000" step="1" value="1" required [disabled]="busy()"></label><button type="submit" class="button button-primary" [disabled]="busy()">Add to cart</button></form>
-    </div>
-  </div>
-  <dl class="detail-references"><dt>Product ID</dt><dd>{{ item.uuid }}</dd><dt>Seller ID</dt><dd>{{ item.seller.uuid }}</dd><dt>Image references</dt><dd>{{ item.images.length ? item.images.join(', ') : 'No images listed' }}</dd></dl>
-  <p class="muted small-note">The API supplies image UUIDs, but does not document a URL for downloading images.</p>
-} @else { <p class="muted">Loading details...</p> }
+    @if (error()) {
+        <p class="error-text">{{ error() }}</p>
+    } @else if (product(); as item) {
+        <div class="detail-layout">
+            <div class="detail-art">
+                <span class="product-art" aria-hidden="true"
+                    ><svg viewBox="0 0 128 128">
+                        <path
+                            d="M39 20 22 29 8 56l24 13 9-16v54h46V53l9 16 24-13-14-27-17-9-13 13H52L39 20Z"
+                            fill="currentColor"
+                        />
+                        <path
+                            d="m52 33 12 13 12-13"
+                            fill="none"
+                            stroke="white"
+                            stroke-width="4"
+                            stroke-linejoin="round"
+                        /></svg
+                    ><span class="placeholder-caption">No image preview</span></span
+                >
+            </div>
+            <div class="detail-info">
+                <p class="eyebrow">SOLD BY {{ item.seller.username }}</p>
+                <h3 class="detail-name">{{ item.name }}</h3>
+                <p class="detail-price">{{ formatPrice(item.price) }}</p>
+                <p class="muted">Price currency is not specified · {{ stockLabel(item) }}</p>
+                <div class="detail-group">
+                    <h4>Available sizes</h4>
+                    <div class="chip-list">
+                        @for (size of item.sizes; track $index) {
+                            <span class="chip">{{ size }}</span>
+                        } @empty {
+                            <span class="muted">None listed</span>
+                        }
+                    </div>
+                </div>
+                <div class="detail-group">
+                    <h4>Available colors</h4>
+                    <div class="chip-list">
+                        @for (color of item.colors; track $index) {
+                            <span class="chip">{{ color }}</span>
+                        } @empty {
+                            <span class="muted">None listed</span>
+                        }
+                    </div>
+                </div>
+                <form
+                    class="detail-add-form"
+                    (submit)="$event.preventDefault(); addQuantity(item, quantity.valueAsNumber)"
+                >
+                    <label
+                        >Quantity<input
+                            #quantity
+                            class="quantity-input"
+                            type="number"
+                            min="1"
+                            max="1000"
+                            step="1"
+                            value="1"
+                            required
+                            [disabled]="busy()" /></label
+                    ><button type="submit" class="button button-primary" [disabled]="busy()">
+                        Add to cart
+                    </button>
+                </form>
+            </div>
+        </div>
+        <dl class="detail-references">
+            <dt>Product ID</dt>
+            <dd>{{ item.uuid }}</dd>
+            <dt>Seller ID</dt>
+            <dd>{{ item.seller.uuid }}</dd>
+            <dt>Image references</dt>
+            <dd>{{ item.images.length ? item.images.join(', ') : 'No images listed' }}</dd>
+        </dl>
+        <p class="muted small-note">
+            The API supplies image UUIDs, but does not document a URL for downloading images.
+        </p>
+    } @else {
+        <p class="muted">Loading details...</p>
+    }
 </div>

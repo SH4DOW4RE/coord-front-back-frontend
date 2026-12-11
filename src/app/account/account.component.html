@@ -1,71 +1,203 @@
 <section id="account-view" class="view" aria-labelledby="account-title">
-            <div class="page-title-row">
-                <div>
-                    <p class="eyebrow">YOUR SPACE</p>
-                    <h1 id="account-title">Account</h1>
-                    <p class="muted">Manage your marketplace profile and session.</p>
-                </div>
-            </div>
+    <div class="page-title-row">
+        <div>
+            <p class="eyebrow">YOUR SPACE</p>
+            <h1 id="account-title">Account</h1>
+            <p class="muted">Manage your marketplace profile and session.</p>
+        </div>
+    </div>
 
-            <div id="signed-out-panel" class="account-layout" [hidden]="!!user()">
-                <div class="panel auth-panel">
-                    <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
-                        <button type="button" id="login-tab" role="tab" [attr.aria-selected]="mode() === 'login'" class="auth-tab" [class.is-active]="mode() === 'login'" (click)="mode.set('login'); authPassword.value = ''">Log in</button>
-                        <button type="button" id="register-tab" role="tab" [attr.aria-selected]="mode() === 'register'" class="auth-tab" [class.is-active]="mode() === 'register'" (click)="mode.set('register'); authPassword.value = ''">Register</button>
-                    </div>
-                    <h2 id="auth-heading">{{ mode() === 'login' ? 'Welcome back' : 'Create an account' }}</h2>
-                    <p class="muted" id="auth-description">{{ mode() === 'login' ? 'Sign in to manage your account and cart.' : 'Set up your marketplace profile in a few steps.' }}</p>
-                    <form id="auth-form" (submit)="$event.preventDefault(); authenticate(authUsername.value, authPassword.value); authPassword.value = ''" class="stacked-form">
-                        <label for="auth-username">Username
-                            <input id="auth-username" #authUsername name="username" required autocomplete="username" minlength="5" maxlength="16" [attr.pattern]="usernamePattern" title="5–16 characters: lowercase letters, numbers, or underscores; must start with a letter" placeholder="your_username">
-                        </label>
-                        <label for="auth-password">Password
-                            <input id="auth-password" #authPassword name="password" type="password" required [attr.autocomplete]="mode() === 'register' ? 'new-password' : 'current-password'" [attr.pattern]="passwordPattern" title="4–8 lowercase letters, 2–4 uppercase letters, 3–5 digits, and 2–4 symbols (! &#64; # $ %), in that order" placeholder="Your password">
-                        </label>
-                        <p class="muted field-hint">Password format: 4–8 lowercase letters, 2–4 uppercase letters, 3–5 digits, then 2–4 symbols (! &#64; # $ %).</p>
-                        <button type="submit" class="button button-primary button-wide" id="auth-submit" [disabled]="busy()">{{ mode() === 'login' ? 'Log in' : 'Create account' }}</button>
-                    </form>
-                </div>
-                <div class="account-aside">
-                    <div class="aside-icon" aria-hidden="true">✦</div>
-                    <h3>Simple shopping, your way.</h3>
-                    <p>Browse products without signing in. Log in to access your cart and update your account details.</p>
-                </div>
+    <div id="signed-out-panel" class="account-layout" [hidden]="!!user()">
+        <div class="panel auth-panel">
+            <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
+                <button
+                    type="button"
+                    id="login-tab"
+                    role="tab"
+                    [attr.aria-selected]="mode() === 'login'"
+                    class="auth-tab"
+                    [class.is-active]="mode() === 'login'"
+                    (click)="mode.set('login'); authPassword.value = ''"
+                >
+                    Log in
+                </button>
+                <button
+                    type="button"
+                    id="register-tab"
+                    role="tab"
+                    [attr.aria-selected]="mode() === 'register'"
+                    class="auth-tab"
+                    [class.is-active]="mode() === 'register'"
+                    (click)="mode.set('register'); authPassword.value = ''"
+                >
+                    Register
+                </button>
             </div>
+            <h2 id="auth-heading">
+                {{ mode() === 'login' ? 'Welcome back' : 'Create an account' }}
+            </h2>
+            <p class="muted" id="auth-description">
+                {{
+                    mode() === 'login'
+                        ? 'Sign in to manage your account and cart.'
+                        : 'Set up your marketplace profile in a few steps.'
+                }}
+            </p>
+            <form
+                id="auth-form"
+                (submit)="
+                    $event.preventDefault();
+                    authenticate(authUsername.value, authPassword.value);
+                    authPassword.value = ''
+                "
+                class="stacked-form"
+            >
+                <label for="auth-username"
+                    >Username
+                    <input
+                        id="auth-username"
+                        #authUsername
+                        name="username"
+                        required
+                        autocomplete="username"
+                        minlength="5"
+                        maxlength="16"
+                        [attr.pattern]="usernamePattern"
+                        title="5–16 characters: lowercase letters, numbers, or underscores; must start with a letter"
+                        placeholder="your_username"
+                    />
+                </label>
+                <label for="auth-password"
+                    >Password
+                    <input
+                        id="auth-password"
+                        #authPassword
+                        name="password"
+                        type="password"
+                        required
+                        [attr.autocomplete]="
+                            mode() === 'register' ? 'new-password' : 'current-password'
+                        "
+                        [attr.pattern]="passwordPattern"
+                        title="4–8 lowercase letters, 2–4 uppercase letters, 3–5 digits, and 2–4 symbols (! &#64; # $ %), in that order"
+                        placeholder="Your password"
+                    />
+                </label>
+                <p class="muted field-hint">
+                    Password format: 4–8 lowercase letters, 2–4 uppercase letters, 3–5 digits, then
+                    2–4 symbols (! &#64; # $ %).
+                </p>
+                <button
+                    type="submit"
+                    class="button button-primary button-wide"
+                    id="auth-submit"
+                    [disabled]="busy()"
+                >
+                    {{ mode() === 'login' ? 'Log in' : 'Create account' }}
+                </button>
+            </form>
+        </div>
+        <div class="account-aside">
+            <div class="aside-icon" aria-hidden="true">✦</div>
+            <h3>Simple shopping, your way.</h3>
+            <p>
+                Browse products without signing in. Log in to access your cart and update your
+                account details.
+            </p>
+        </div>
+    </div>
 
-            <div id="signed-in-panel" [hidden]="!user()">
-                <div class="profile-strip panel">
-                    <div class="profile-avatar" aria-hidden="true" id="profile-avatar">{{ user()?.username?.charAt(0)?.toUpperCase() }}</div>
-                    <div class="profile-identity">
-                        <span class="muted">Signed in as</span>
-                        <h2 id="profile-username">{{ user()?.username }}</h2>
-                        <p class="muted profile-uuid" id="profile-uuid">User ID: {{ user()?.uuid }}</p>
-                    </div>
-                    <button type="button" id="logout-button" [disabled]="busy()" (click)="logout.emit()" class="button button-outline">Log out</button>
-                </div>
-                <div class="account-forms">
-                    <form id="username-form" (submit)="$event.preventDefault(); edit.emit({username: newUsername.value.trim()})" class="panel stacked-form">
-                        <h3>Change username</h3>
-                        <label for="new-username">New username
-                            <input id="new-username" #newUsername [value]="user()?.username ?? ''" required minlength="5" maxlength="16" [attr.pattern]="usernamePattern" title="5–16 lowercase letters, digits, or underscores; must start with a letter" autocomplete="username">
-                        </label>
-                        <button class="button button-primary" type="submit" [disabled]="busy()">Save username</button>
-                    </form>
-                    <form id="password-form" (submit)="$event.preventDefault(); edit.emit({password: newPassword.value}); newPassword.value = ''" class="panel stacked-form">
-                        <h3>Change password</h3>
-                        <label for="new-password">New password
-                            <input id="new-password" #newPassword type="password" autocomplete="new-password" required [attr.pattern]="passwordPattern" title="4–8 lowercase, 2–4 uppercase, 3–5 digits, then 2–4 of ! &#64; # $ %">
-                        </label>
-                        <p class="muted field-hint">4–8 lowercase, 2–4 uppercase, 3–5 digits, then 2–4 symbols (! &#64; # $ %).</p>
-                        <button class="button button-primary" type="submit" [disabled]="busy()">Save password</button>
-                    </form>
-                </div>
-                <div class="danger-zone panel">
-                    <div>
-                        <h3>Delete account</h3>
-                        <p class="muted">This action cannot be undone.</p>
-                    </div>
-                    <button type="button" id="delete-account" [disabled]="busy()" (click)="deleteAccount.emit()" class="button button-danger-outline">Delete account</button>
-                </div>
+    <div id="signed-in-panel" [hidden]="!user()">
+        <div class="profile-strip panel">
+            <div class="profile-avatar" aria-hidden="true" id="profile-avatar">
+                {{ user()?.username?.charAt(0)?.toUpperCase() }}
             </div>
-        </section>
+            <div class="profile-identity">
+                <span class="muted">Signed in as</span>
+                <h2 id="profile-username">{{ user()?.username }}</h2>
+                <p class="muted profile-uuid" id="profile-uuid">User ID: {{ user()?.uuid }}</p>
+            </div>
+            <button
+                type="button"
+                id="logout-button"
+                [disabled]="busy()"
+                (click)="logout.emit()"
+                class="button button-outline"
+            >
+                Log out
+            </button>
+        </div>
+        <div class="account-forms">
+            <form
+                id="username-form"
+                (submit)="
+                    $event.preventDefault(); edit.emit({ username: newUsername.value.trim() })
+                "
+                class="panel stacked-form"
+            >
+                <h3>Change username</h3>
+                <label for="new-username"
+                    >New username
+                    <input
+                        id="new-username"
+                        #newUsername
+                        [value]="user()?.username ?? ''"
+                        required
+                        minlength="5"
+                        maxlength="16"
+                        [attr.pattern]="usernamePattern"
+                        title="5–16 lowercase letters, digits, or underscores; must start with a letter"
+                        autocomplete="username"
+                    />
+                </label>
+                <button class="button button-primary" type="submit" [disabled]="busy()">
+                    Save username
+                </button>
+            </form>
+            <form
+                id="password-form"
+                (submit)="
+                    $event.preventDefault();
+                    edit.emit({ password: newPassword.value });
+                    newPassword.value = ''
+                "
+                class="panel stacked-form"
+            >
+                <h3>Change password</h3>
+                <label for="new-password"
+                    >New password
+                    <input
+                        id="new-password"
+                        #newPassword
+                        type="password"
+                        autocomplete="new-password"
+                        required
+                        [attr.pattern]="passwordPattern"
+                        title="4–8 lowercase, 2–4 uppercase, 3–5 digits, then 2–4 of ! &#64; # $ %"
+                    />
+                </label>
+                <p class="muted field-hint">
+                    4–8 lowercase, 2–4 uppercase, 3–5 digits, then 2–4 symbols (! &#64; # $ %).
+                </p>
+                <button class="button button-primary" type="submit" [disabled]="busy()">
+                    Save password
+                </button>
+            </form>
+        </div>
+        <div class="danger-zone panel">
+            <div>
+                <h3>Delete account</h3>
+                <p class="muted">This action cannot be undone.</p>
+            </div>
+            <button
+                type="button"
+                id="delete-account"
+                [disabled]="busy()"
+                (click)="deleteAccount.emit()"
+                class="button button-danger-outline"
+            >
+                Delete account
+            </button>
+        </div>
+    </div>
+</section>
