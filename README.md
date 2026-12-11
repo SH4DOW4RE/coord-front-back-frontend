@@ -1,3 +1,5 @@
+![GitHub Actions Workflow Status](https://img.shields.io/github/actions/workflow/status/SH4DOW4RE/coord-front-back-frontend/ci.yaml?style=for-the-badge&logo=github)
+
 # MyMarketplace — Angular frontend
 
 A small clothing marketplace frontend for the front/back coordination assignment. It preserves the original shop, cart, account, visual design and API contract, but uses Angular standalone components, TypeScript, signals, and Angular HttpClient instead of manually manipulating the DOM.
