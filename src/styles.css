@@ -225,3 +225,7 @@ h3 { font-size: 1.15rem; margin-bottom: 12px; }
 
 /* Angular component hosts retain the original layout. */
 app-root, app-shop, app-cart, app-account, app-product-detail { display: block; }
+
+/* Keep component styling in the external stylesheet for strict CSP. */
+app-product-card { display: flex; min-width: 0; }
+app-product-card .product-card { width: 100%; }

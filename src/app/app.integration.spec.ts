@@ -71,3 +71,26 @@ describe('Product dialog integration', () => {
     expect(add).not.toHaveBeenCalled();
   });
 });
+
+describe('API destination trust boundary', () => {
+  it('discards an unapproved persisted API URL before any request', async () => {
+    const key='mymarketplace.apiUrl';
+    const previous=localStorage.getItem(key);
+    localStorage.setItem(key,'https://unapproved.example');
+    const setBaseUrl=vi.fn();
+    TestBed.configureTestingModule({providers:[{provide:MarketplaceApi,useValue:{
+      setBaseUrl,
+      health:vi.fn().mockResolvedValue({status:'ok'}),
+      listProducts:vi.fn().mockResolvedValue([]),
+      listCart:vi.fn().mockRejectedValue(new MarketplaceAPIError('Cart empty',404)),
+    }}]});
+    try {
+      const fixture=TestBed.createComponent(AppComponent);
+      fixture.detectChanges(); await fixture.whenStable();
+      expect(localStorage.getItem(key)).toBeNull();
+      expect(setBaseUrl).toHaveBeenCalledTimes(1);
+      expect(setBaseUrl).toHaveBeenCalledWith(fixture.componentInstance.apiUrl());
+      expect(fixture.componentInstance.apiUrl()).not.toContain('unapproved.example');
+    } finally {if(previous===null)localStorage.removeItem(key);else localStorage.setItem(key,previous);}
+  });
+});

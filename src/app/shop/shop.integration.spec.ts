@@ -47,3 +47,21 @@ describe('Product card and detail rendering',()=>{
   });
   it('renders detail loading and failure',()=>{const f=TestBed.createComponent(ProductDetailComponent);f.detectChanges();expect(f.nativeElement.textContent).toContain('Loading details');f.componentRef.setInput('error','not found');f.detectChanges();expect(f.nativeElement.querySelector('.error-text').textContent).toContain('not found');});
 });
+
+describe('Untrusted API text', () => {
+  it('renders markup in product names, sellers, and colors as text, not DOM', () => {
+    const payload = '<img src=x onerror="window.__xss=1"><script>window.__xss=1</script>';
+    const product = {...PRODUCTS[0],name:payload,seller:{...PRODUCTS[0].seller,username:payload},colors:[payload]};
+    const card = TestBed.createComponent(ProductCardComponent);
+    card.componentRef.setInput('product',product); card.detectChanges();
+    const cardRoot:HTMLElement = card.nativeElement;
+    expect(cardRoot.querySelector('.product-name')?.textContent).toBe(payload);
+    expect(cardRoot.querySelectorAll('img,script,[onerror]')).toHaveLength(0);
+    const detail = TestBed.createComponent(ProductDetailComponent);
+    detail.componentRef.setInput('product',product); detail.detectChanges();
+    const detailRoot:HTMLElement = detail.nativeElement;
+    expect(detailRoot.querySelector('.detail-name')?.textContent).toBe(payload);
+    expect(detailRoot.textContent).toContain(payload);
+    expect(detailRoot.querySelectorAll('img,script,[onerror]')).toHaveLength(0);
+  });
+});

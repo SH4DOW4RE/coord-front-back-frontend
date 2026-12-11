@@ -20,6 +20,7 @@ jobs:
           node-version-file: .nvmrc
       - name: Install dependencies
         run: if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
+      - run: npm run test:security:headers
       - run: npm run api:check
       - run: npm run typecheck
       - run: npm run build
@@ -50,7 +51,7 @@ jobs:
       - run: if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
       - run: npm run test:integration
   e2e:
-    name: Browser E2E (Playwright / Chromium / Prism)
+    name: Browser E2E (Playwright / Chromium / Prism / Security)
     needs: [build, unit, integration]
     runs-on: ubuntu-latest
     timeout-minutes: 20

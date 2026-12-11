@@ -16,7 +16,12 @@
     "test:e2e": "playwright test",
     "test:e2e:prism": "playwright test --project=prism",
     "mock:api": "prism mock schema/openapi.yaml --host 127.0.0.1 --port 4010",
-    "api:check": "node scripts/generate-api.mjs --check"
+    "api:check": "node scripts/generate-api.mjs --check",
+    "serve:secure": "node scripts/serve-secure.mjs",
+    "serve:secure:local": "node scripts/serve-secure.mjs --local",
+    "test:e2e:security": "playwright test --project=security",
+    "test:security:headers": "node --test scripts/security-headers.test.mjs",
+    "start:secure": "npm run build && npm run serve:secure:local"
   },
   "dependencies": {
     "@angular/common": "22.3.3",

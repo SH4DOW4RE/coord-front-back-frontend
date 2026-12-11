@@ -1,11 +1,13 @@
 import { Component, computed, ElementRef, inject, OnInit, OnDestroy, signal, viewChild } from '@angular/core';
-import { MarketplaceApi, MarketplaceAPIError, DEFAULT_API_URL } from './api/marketplace-api.service';
+import { MarketplaceApi, MarketplaceAPIError } from './api/marketplace-api.service';
 import type { CartItem, Product, User, UserPatch } from './api/models';
 import { AccountComponent, AuthRequest } from './account/account.component';
 import { CartComponent } from './cart/cart.component';
 import { ShopComponent } from './shop/shop.component';
 import { ProductDetailComponent } from './shop/product-detail.component';
-import { cartTotals, normalizeUrl } from './shared/format';
+import { cartTotals, UUID_PATTERN, USERNAME_PATTERN } from './shared/format';
+
+import { defaultApiUrl, trustedApiBase } from './security/api-policy';
 
 type View = 'shop'|'cart'|'account';
 const API_KEY = 'mymarketplace.apiUrl';
@@ -13,12 +15,12 @@ const SESSION_PREFIX = 'mymarketplace.user.';
 function readStorage(kind:'localStorage'|'sessionStorage',key:string):string|null { try { return window[kind].getItem(key); } catch { return null; } }
 function writeStorage(kind:'localStorage'|'sessionStorage',key:string,value:string|null) { try { if(value===null) window[kind].removeItem(key); else window[kind].setItem(key,value); } catch { /* Optional storage. */ } }
 function restoreUser(url:string):User|null {
-  try { const user = JSON.parse(readStorage('sessionStorage',SESSION_PREFIX+url) ?? 'null'); return typeof user?.uuid==='string' && typeof user?.username==='string' ? {uuid:user.uuid,username:user.username}:null; } catch { return null; }
+  try { const user = JSON.parse(readStorage('sessionStorage',SESSION_PREFIX+url) ?? 'null'); return typeof user?.uuid==='string' && UUID_PATTERN.test(user.uuid) && typeof user?.username==='string' && new RegExp(USERNAME_PATTERN).test(user.username) ? {uuid:user.uuid,username:user.username}:null; } catch { return null; }
 }
 function status(error:unknown):number { return error instanceof MarketplaceAPIError ? error.status : 0; }
 function message(error:unknown):string {
   if(status(error)===401) return 'You are not signed in, or your session has expired. Please log in.';
-  if(status(error)===403) return 'You do not have permission to do that.';
+  if(status(error)===403) return 'The API refused this request (permissions or security policy).';
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
 }
 @Component({selector:'app-root', imports:[ShopComponent,CartComponent,AccountComponent,ProductDetailComponent], templateUrl:'./app.component.html'})
@@ -27,7 +29,7 @@ export class AppComponent implements OnInit, OnDestroy {
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly account = viewChild.required(AccountComponent);
   readonly view = signal<View>('shop');
-  readonly apiUrl = signal<string>(DEFAULT_API_URL);
+  readonly apiUrl = signal<string>(defaultApiUrl(window.location.origin));
   readonly health = signal('Checking...');
   readonly user = signal<User|null>(null);
   readonly products = signal<Product[]>([]);
@@ -51,14 +53,20 @@ export class AppComponent implements OnInit, OnDestroy {
   private toastTimer?: ReturnType<typeof setTimeout>;
 
   ngOnInit() {
-    try { this.apiUrl.set(normalizeUrl(readStorage('localStorage',API_KEY) ?? DEFAULT_API_URL)); } catch { this.apiUrl.set(DEFAULT_API_URL); }
-    this.api.setBaseUrl(this.apiUrl()); this.user.set(restoreUser(this.apiUrl()));
+    const origin=window.location.origin;
+    try { this.apiUrl.set(trustedApiBase(readStorage('localStorage',API_KEY) ?? defaultApiUrl(origin), origin)); }
+    catch { writeStorage('localStorage',API_KEY,null); this.apiUrl.set(defaultApiUrl(origin)); }
+    try { this.api.setBaseUrl(this.apiUrl()); } catch(error) {
+      this.health.set('API offline'); this.productsLoading.set(false); this.cartLoading.set(false);
+      this.productsError.set(message(error)); this.cartError.set(message(error)); return;
+    }
+    this.user.set(restoreUser(this.apiUrl()));
     this.reload();
   }
   ngOnDestroy() { this.generation++; this.productRequest++; this.cartRequest++; this.detailRequest++; clearTimeout(this.toastTimer); }
   private reload() { void this.checkHealth(); void this.loadProducts(); void this.loadCart(); }
   private setUser(user:User|null) { this.user.set(user); writeStorage('sessionStorage',SESSION_PREFIX+this.apiUrl(),user?JSON.stringify({uuid:user.uuid,username:user.username}):null); }
-  private authError(error:unknown) { if ([401,403].includes(status(error)) && this.user()) this.setUser(null); }
+  private authError(error:unknown) { if (status(error)===401 && this.user()) this.setUser(null); }
   private toast(text:string,error=false) { clearTimeout(this.toastTimer); this.notice.set(text); this.noticeError.set(error); this.toastTimer=setTimeout(()=>this.notice.set(''),4500); }
   navigate(view:View) { this.view.set(view); if(view==='cart') void this.loadCart(); }
   async checkHealth() {
@@ -138,7 +146,7 @@ export class AppComponent implements OnInit, OnDestroy {
   deleteUser() { if(window.confirm('Permanently delete your account? This cannot be undone.')) return this.accountAction(async current=>{ await this.api.deleteUser(); if(!current()) return; this.resetSession(); this.toast('Account deleted.'); }); }
   changeApi(value:string) {
     try {
-      const next=normalizeUrl(value); if(next===this.apiUrl()) { this.toast('API URL is already set.'); return; }
+      const next=trustedApiBase(value,window.location.origin); if(next===this.apiUrl()) { this.toast('API URL is already set.'); return; }
       ++this.generation; this.api.setBaseUrl(next); this.apiUrl.set(next); writeStorage('localStorage',API_KEY,next);
       this.user.set(restoreUser(next)); this.cartItems.set([]); this.products.set([]); this.query.set(''); this.cartBusy.set(false); this.accountBusy.set(false); this.dialog().nativeElement.close(); this.navigate('shop'); this.toast('API server updated.'); this.reload();
     } catch(error) { this.toast(message(error),true); }

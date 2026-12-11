@@ -19,13 +19,19 @@ See the [Angular version compatibility table](https://angular.dev/reference/vers
 ```sh
 nvm install 24       # if you use nvm
 nvm use 24
-npm install
+npm ci
 npm start
 ```
 
-Open <http://localhost:4200>. The API defaults to `http://localhost:9999`, as specified by the development server in `schema/openapi.yaml`. You can change the API base URL from the form in the page footer. The browser stores that URL in localStorage, and stores the non-secret profile in sessionStorage, scoped to the API URL. Passwords are never stored. Authentication itself remains the backend's responsibility.
+Open <http://localhost:4200>. On loopback HTTP the API defaults to `http://localhost:9999`, as specified by `schema/openapi.yaml`. The footer allows only approved API destinations; arbitrary URLs and unsafe persisted values are rejected. The browser stores the approved URL in localStorage and a non-secret profile display cache in sessionStorage. Passwords and session tokens are never persisted by the frontend.
 
-The API must permit credentialed cross-origin requests from the Angular origin if they are on different origins (including `Access-Control-Allow-Credentials: true`, an explicit allowed origin rather than `*`, supported methods and headers, and cookie settings suitable for the deployment). Use HTTPS for deployed credentials. Do not mix an HTTPS frontend with an HTTP backend.
+For a security-enabled demonstration (production build, strict CSP HTTP headers, no hot reload):
+
+```sh
+npm run start:secure
+```
+
+See [SECURITY.md](SECURITY.md) for the SOP, CORS, XSS, CSRF, cookie, preflight and CSP integration protocol, required backend headers and HTTPS deployment. `npm start` is still the development server and does not apply the strict production CSP. Production defaults to the frontend origin's `/api` path (requires a deployment reverse proxy), or a separately configured approved HTTPS API. The contract's example HTTPS endpoints are not automatically trusted; add only verified team-controlled hosts if using cross-origin production deployment.
 
 To explore the UI without a backend, open another terminal:
 
@@ -51,11 +57,13 @@ src/
     cart/                           cart rendering, quantities and index-based intents
     account/                        authentication and account forms
     shared/                         pure formatting, validation and test fixtures
+    security/                       trusted API origins and CSRF request policy
     **/*.unit.spec.ts               isolated service / helper tests
     **/*.integration.spec.ts        browserless Angular component tests
 schema/openapi.yaml                original OpenAPI 3.1 contract (unchanged)
-scripts/                           deterministic OpenAPI type/metadata generator
-e2e/                               Playwright tests and stateful API mock
+scripts/                           OpenAPI generator, secure static server and header tests
+deployment/                        production CSP and Nginx header example
+e2e/                               Playwright tests, stateful mock and real HTTP security fixture
 playwright.config.ts               Chromium configuration, web servers, reports
 .github/workflows/ci.yaml           build, unit, integration and E2E jobs
 ```
@@ -98,6 +106,8 @@ Quantities must be integers between 1 and 1000; account fields follow the origin
 | Component integration | Angular TestBed + Vitest + jsdom | **No** | Render actual Angular templates with explicit test data; check DOM, empty/error states, text, totals and emitted component events |
 | End-to-end | Playwright | Yes (Chromium) | Full Angular app in a browser: navigation, search, product dialogs, authentication, sessions, cart and API failures |
 | API smoke E2E | Playwright + Prism | Yes (Chromium) | Real HTTP exchange with the unmodified OpenAPI mock |
+| Security headers | Node test runner | No | CSP policies and deployment configuration consistency |
+| Browser security E2E | Playwright + local HTTP fixture | Yes (Chromium) | SOP, CORS, preflight, CSRF, cookie handling, CSP, Trusted Types and XSS rendering |
 
 ### Unit and integration (no browser installation or server needed)
 
@@ -118,25 +128,25 @@ npx playwright install chromium
 npm run test:e2e
 npm run test:e2e -- --project=stateful
 npm run test:e2e:prism
+npm run test:e2e:security
 npx playwright show-report
 ```
 
-Playwright launches the Angular server on 127.0.0.1:4200 and the Prism server on 127.0.0.1:4010 automatically. Make sure both ports are free (local runs can reuse a compatible existing server). The `stateful` project uses a per-test, typed Playwright route mock, with real browser UI interactions and recorded HTTP request bodies. It is intentionally separate from Prism, which cannot verify mutation persistence. The `prism` project tests health, products, and product detail against the actual OpenAPI mock. It does not claim to verify a live backend. The test mock extends the contract with 401 errors to exercise the original frontend's unauthorized behavior; the production contract itself is unchanged.
+Playwright now builds and launches the **CSP-enabled production application** on 127.0.0.1:4200, starts Prism on 127.0.0.1:4010, and starts the test-only security fixture on ports 4011 and 4012. Keep these ports free; the CSP frontend and security fixture are never reused from an existing process. The `stateful` project uses a per-test, typed Playwright route mock. The `prism` project verifies the unchanged contract. The `security` project verifies actual browser HTTP behavior against a local fixture as well as XSS/CSP checks. None of these mocks certifies the real backend's security; see [SECURITY.md](SECURITY.md).
 
 ### Build and CI
 
 ```sh
+npm run test:security:headers
 npm run api:check
 npm run typecheck
 npm run build
 ```
 
-The production output is `dist/marketplace/browser/`. CI runs strict Angular template and TypeScript compilation, verifies generated OpenAPI metadata, builds the application, runs unit and integration suites independently, then runs the browser tests and uploads the Playwright HTML/JUnit reports and failure screenshots/traces. Python, Selenium and the legacy vanilla JS tests are removed. Strict compilation replaces the old Python/JS lint gate.
+The production output is `dist/marketplace/browser/`. Apply the headers in `deployment/nginx-security.conf` (or equivalent HTTPS frontend hosting configuration); alternatively use `npm run serve:secure` behind a trusted HTTPS proxy. CI runs strict Angular template and TypeScript compilation, verifies generated OpenAPI metadata, builds the application, runs unit and integration suites independently, then runs the browser tests and uploads the Playwright HTML/JUnit reports and failure screenshots/traces. Python, Selenium and the legacy vanilla JS tests are removed. Strict compilation replaces the old Python/JS lint gate.
 
-## Migration validation and limitations
+## Validation and limitations
 
-The source was refactored using the supplied ZIP (GitHub repository metadata was also accessible). The original API contract and CSS were retained; CSS only has additional Angular host layout rules. The original test scenarios were redistributed by responsibility instead of porting Selenium into the integration suite.
+The original Angular refactor and subsequent dialog fix were verified locally by the project owner: all tests passed before the security changes. The supplied repository includes the generated `package-lock.json`; dependencies and the OpenAPI contract are unchanged. The security changes include new and updated tests. See [VALIDATION.md](VALIDATION.md) for what could be verified in the authoring sandbox; run the full suite on supported Node.js before submission.
 
-The authoring environment had Node 22.16.0 (below Angular 22's supported minimum), TypeScript 5.8.3, and no access to the npm registry (DNS `EAI_AGAIN`). Therefore it was not possible to install the Angular dependencies, generate a real npm lockfile, compile Angular templates, launch the app, or run Vitest/Playwright here. The generated source and offline pure-helper checks were verified separately; see `VALIDATION.md`. Do not interpret that as a passing Angular build or passing test suites.
-
-After the first successful `npm install` on a compatible machine, commit the generated `package-lock.json`; subsequent CI runs use `npm ci` when that file exists. No fabricated lockfile is provided. Run the above build and all three test layers before submission.
+The frontend is prepared to use the required security controls, but the actual backend must still validate CSRF and origins, enforce authentication/authorization, issue secure cookies and answer preflights. The production frontend hosting must serve CSP and HTTPS. See [SECURITY.md](SECURITY.md) for the exact coordination requirements.
